@@ -1,7 +1,15 @@
 [package]
 name = "minimum_wage_jp"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
+
+authors = ["uiuifree"]
+description = "Japan minimum wage by prefecture: get rate for a date and check compliance"
+license = "MIT"
+keywords = ["japan", "minimum-wage", "wage", "prefecture", "compliance"]
+readme = "README.md"
+repository = "https://github.com/uiuifree/rust-minimum-wage-jp"
+
 
 [dependencies]
 thiserror = "2"
