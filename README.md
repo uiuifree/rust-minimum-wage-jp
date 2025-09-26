@@ -1,5 +1,4 @@
 # minimum_wage_jp
-# minimum_wage_jp
 
 日本の地域別最低賃金（都道府県別）をシンプルに扱うための Rust クレートです。
 
