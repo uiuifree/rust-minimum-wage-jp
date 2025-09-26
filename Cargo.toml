@@ -1,0 +1,8 @@
+[package]
+name = "minimum_wage_jp"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
