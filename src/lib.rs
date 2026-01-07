@@ -4,7 +4,7 @@
 use crate::dataset::all_datasets;
 use chrono::NaiveDate;
 
- type PrefCode = u8; // 1..=47
+type PrefCode = u8; // 1..=47
 
 #[derive(Debug, Clone)]
 pub(crate) struct YearDataset {
@@ -215,10 +215,7 @@ mod tests {
 
     #[test]
     fn test_rate_at() {
-
-        assert!(
-            MinimumWageJp::rate_on_date(nd(2024, 1, 1), 1).is_err(),
-        );
+        assert!(MinimumWageJp::rate_on_date(nd(2024, 1, 1), 1).is_err(),);
         assert_eq!(
             MinimumWageJp::rate_on_date(nd(2025, 10, 2), 1).unwrap(),
             1010
@@ -245,14 +242,13 @@ mod tests {
                 }
             }
         }
-       for i in 1..=47 {
+        for i in 1..=47 {
             match MinimumWageJp::is_compliant_on_date(nd(2030, 10, 1), i, 3000).unwrap() {
                 MinimumWageJpCompliance::Compliant => {
                     assert!(true)
                 }
                 MinimumWageJpCompliance::Short { .. } => {
                     assert!(false, "should not be compliant: {}", i)
-
                 }
             }
         }

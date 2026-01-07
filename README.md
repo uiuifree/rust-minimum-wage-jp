@@ -1,99 +1,141 @@
 # minimum_wage_jp
 
+[![Crates.io](https://img.shields.io/crates/v/minimum_wage_jp.svg)](https://crates.io/crates/minimum_wage_jp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 日本の地域別最低賃金（都道府県別）をシンプルに扱うための Rust クレートです。
+
+## 特徴
 
 - 指定日の最低賃金（円）を取得
 - 指定時給が最低賃金を満たすか判定（不足額も算出）
 - 年度（改定年）を指定して率を取得
-- データ構造は固定（埋め込み）で、適用開始日前は前年データにフォールバック
-
+- データは埋め込み済み、適用開始日前は前年データに自動フォールバック
 
 ## インストール
-Cargo.toml に依存関係を追加します。
 
 ```toml
 [dependencies]
 minimum_wage_jp = "1"
 ```
 
-本リポジトリをそのまま使う場合は、上記のように path 依存を使ってください。
+## クイックスタート
 
-## 使い方（クイックスタート）
 ```rust
 use chrono::NaiveDate;
-use minimum_wage_jp::MinimumWageJp;
+use minimum_wage_jp::{MinimumWageJp, MinimumWageJpCompliance};
 
-// 1 = 北海道, 13 = 東京都, 47 = 沖縄県（1..=47）
+// 都道府県コード: 1 = 北海道, 13 = 東京都, 47 = 沖縄県
 let hokkaido: u8 = 1;
 
 // 今日の最低賃金（円）を取得
 let rate_today = MinimumWageJp::rate(hokkaido).unwrap();
-println!("today rate: {}", rate_today);
+println!("今日の最低賃金: {}円", rate_today);
 
 // 指定日の最低賃金（円）を取得
 let date = NaiveDate::from_ymd_opt(2025, 10, 4).unwrap();
 let rate = MinimumWageJp::rate_on_date(date, hokkaido).unwrap();
 assert_eq!(rate, 1075);
 
-// 満たすか判定（不足額付き）
+// 時給が最低賃金を満たすか判定
 let result = MinimumWageJp::is_compliant_on_date(date, hokkaido, 1020).unwrap();
 match result {
-    minimum_wage_jp::MinimumWageJpCompliance::Compliant => println!("OK"),
-    minimum_wage_jp::MinimumWageJpCompliance::Short { shortage_yen, required_yen } => {
+    MinimumWageJpCompliance::Compliant => println!("OK"),
+    MinimumWageJpCompliance::Short { shortage_yen, required_yen } => {
         println!("不足: {}円 (必要: {}円)", shortage_yen, required_yen);
     }
 }
 ```
 
-## API 概要
-- MinimumWageJp::rate(pref: u8) -> Result<u16, MinimumWageJpErr>
-  - ローカル日付（今日）の最低賃金（円）。
-- MinimumWageJp::rate_on_date(date: NaiveDate, pref: u8) -> Result<u16, MinimumWageJpErr>
-  - 指定日の最低賃金（円）。
-  - ポイント: 都道府県ごとの適用開始日が全国一斉日より遅い場合、適用日前は前年の率に自動フォールバックします。
-- MinimumWageJp::rate_for_revision(year: u16, pref: u8) -> Result<u16, MinimumWageJpErr>
-  - 指定「年版（改定年）」の率。
-- MinimumWageJp::is_compliant(pref: u8, hourly_yen: u32) -> Result<MinimumWageJpCompliance, MinimumWageJpErr>
-  - 今日の時給が満たすかを判定。
-- MinimumWageJp::is_compliant_on_date(date: NaiveDate, pref: u8, hourly_yen: u32) -> Result<MinimumWageJpCompliance, MinimumWageJpErr>
-  - 指定日の時給が満たすかを判定。
+## API
+
+### 最低賃金の取得
+
+| メソッド | 説明 |
+|---------|------|
+| `rate(pref: u8)` | 今日の最低賃金（円）を取得 |
+| `rate_on_date(date: NaiveDate, pref: u8)` | 指定日の最低賃金（円）を取得 |
+| `rate_for_revision(year: u16, pref: u8)` | 指定年版（改定年）の最低賃金を取得 |
+
+### コンプライアンス判定
+
+| メソッド | 説明 |
+|---------|------|
+| `is_compliant(pref: u8, hourly_yen: u32)` | 今日の時給が最低賃金を満たすか判定 |
+| `is_compliant_on_date(date: NaiveDate, pref: u8, hourly_yen: u32)` | 指定日の時給が最低賃金を満たすか判定 |
+
+### 戻り値の型
+
+```rust
+enum MinimumWageJpCompliance {
+    Compliant,                                    // 最低賃金を満たしている
+    Short { shortage_yen: u32, required_yen: u32 } // 不足あり
+}
+```
 
 ### エラー型
-- MinimumWageJpErr::InvalidPrefCode(u8)
-  - 都道府県コードが 1..=47 の範囲外。
-- MinimumWageJpErr::DatasetNotFoundForDate { date, prev, next }
-  - まだデータが存在しない日付（最初の年版より前）など。
-  - prev/next には前後の候補が含まれ、UI での案内に利用できます。
-- MinimumWageJpErr::DatasetNotFoundForYear { year }
-  - 対象年版が存在しない。
 
-## 都道府県コードについて
-- 本クレートでは都道府県コードを u8 の 1..=47 で扱います。
-  - 1: 北海道
-  - 13: 東京都
-  - 47: 沖縄県
-- 無効なコードでは InvalidPrefCode エラーを返します。
+| エラー | 説明 |
+|-------|------|
+| `InvalidPrefCode(u8)` | 都道府県コードが 1〜47 の範囲外 |
+| `DatasetNotFoundForDate { date, prev, next }` | 指定日のデータが存在しない |
+| `DatasetNotFoundForYear { year }` | 指定年版のデータが存在しない |
 
-## データセットと仕様
-- 現在同梱している年版データ（埋め込み）
-  - 2024 年版（effective_from: 2024-10-01）
-  - 2025 年版（effective_from: 2025-10-01）
-- 都道府県ごとに実際の適用開始日が異なる場合があります（例: 北海道は 2025-10-04）。
-- 仕様（重要）
-  - 指定日付の属する「直近の年版」を選びます（effective_from が日付以下で最大のもの）。
-  - ただし、当該都道府県の「適用開始日」がその日付より後なら、前年版の率を用います。
-  - 最初の年版より前の日付では、Error とともに next 候補（最初の年版）を返します。
+## 都道府県コード
 
-## 日付とタイムゾーン
-- today() は chrono::Local を使い、ローカルタイムゾーンの「日付（NaiveDate）」を用います。
-- サーバとクライアントでタイムゾーンが異なる場合は、is_compliant_on_date / rate_on_date を推奨します。
+JIS X 0401 に準拠した 1〜47 の数値コードを使用します。
+
+| コード | 都道府県 | コード | 都道府県 | コード | 都道府県 |
+|:-----:|:-------:|:-----:|:-------:|:-----:|:-------:|
+| 1 | 北海道 | 17 | 石川県 | 33 | 岡山県 |
+| 2 | 青森県 | 18 | 福井県 | 34 | 広島県 |
+| 3 | 岩手県 | 19 | 山梨県 | 35 | 山口県 |
+| 4 | 宮城県 | 20 | 長野県 | 36 | 徳島県 |
+| 5 | 秋田県 | 21 | 岐阜県 | 37 | 香川県 |
+| 6 | 山形県 | 22 | 静岡県 | 38 | 愛媛県 |
+| 7 | 福島県 | 23 | 愛知県 | 39 | 高知県 |
+| 8 | 茨城県 | 24 | 三重県 | 40 | 福岡県 |
+| 9 | 栃木県 | 25 | 滋賀県 | 41 | 佐賀県 |
+| 10 | 群馬県 | 26 | 京都府 | 42 | 長崎県 |
+| 11 | 埼玉県 | 27 | 大阪府 | 43 | 熊本県 |
+| 12 | 千葉県 | 28 | 兵庫県 | 44 | 大分県 |
+| 13 | 東京都 | 29 | 奈良県 | 45 | 宮崎県 |
+| 14 | 神奈川県 | 30 | 和歌山県 | 46 | 鹿児島県 |
+| 15 | 新潟県 | 31 | 鳥取県 | 47 | 沖縄県 |
+| 16 | 富山県 | 32 | 島根県 | | |
+
+## データセット
+
+### 同梱データ
+
+| 年版 | 適用開始日 |
+|:---:|:--------:|
+| 2024 | 2024-10-01 |
+| 2025 | 2025-10-01 |
+
+### 仕様
+
+- 指定日に適用される最新の年版を自動選択
+- 都道府県ごとの適用開始日が異なる場合、適用日前は前年版にフォールバック
+  - 例: 北海道の 2025 年版適用開始日は 2025-10-04
+- 最初の年版より前の日付を指定した場合はエラーを返却
+
+## タイムゾーンについて
+
+`rate()` および `is_compliant()` は `chrono::Local` を使用してローカル日付を取得します。
+サーバ・クライアント間でタイムゾーンが異なる環境では、`rate_on_date()` / `is_compliant_on_date()` の使用を推奨します。
 
 ## テスト
+
 ```bash
 cargo test
 ```
 
-## 貢献（データ更新）
-- 新しい年版の追加や適用開始日の修正は src/dataset.rs を編集して行います。
-- 追加の際はテストを併せて更新し、挙動（フォールバック仕様）が満たされることを確認してください。
+## 貢献
 
+新しい年版の追加や適用開始日の修正は `src/dataset.rs` を編集してください。
+変更時はテストも併せて更新し、フォールバック仕様が正しく動作することを確認してください。
+
+## ライセンス
+
+MIT License
