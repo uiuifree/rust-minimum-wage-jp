@@ -29,6 +29,14 @@
 //! 前年版の額を自動的に返します。データ収録範囲より前の日付は
 //! [`MinimumWageJpErr::DatasetNotFoundForDate`] エラーになります。
 //!
+//! # データ収録範囲
+//!
+//! 2020 年版（令和2年度）から 2025 年版（令和7年度）までを収録しています。
+//! 2020 年版は 7 都道府県（北海道・東京・静岡・京都・大阪・広島・山口）で額が
+//! 据え置かれたため、当該都道府県は令和元年度の発効日（2019 年 10 月）を収録しており、
+//! その日以降のクエリに当時の額を返します。それ以外の都道府県で
+//! 2020 年版の発効日より前の日付を指定した場合は 2019 年版が未収録のためエラーになります。
+//!
 //! # タイムゾーン
 //!
 //! [`MinimumWageJp::rate`] と [`MinimumWageJp::is_compliant`] は
@@ -425,18 +433,54 @@ mod tests {
 
     #[test]
     fn test_rate_for_revision() {
+        assert_eq!(MinimumWageJp::rate_for_revision(2020, 13).unwrap(), 1013);
+        assert_eq!(MinimumWageJp::rate_for_revision(2020, 47).unwrap(), 792);
+        assert_eq!(MinimumWageJp::rate_for_revision(2021, 13).unwrap(), 1041);
+        assert_eq!(MinimumWageJp::rate_for_revision(2022, 13).unwrap(), 1072);
+        assert_eq!(MinimumWageJp::rate_for_revision(2023, 13).unwrap(), 1113);
         assert_eq!(MinimumWageJp::rate_for_revision(2024, 13).unwrap(), 1163);
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 1).unwrap(), 1075);
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 13).unwrap(), 1226);
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 47).unwrap(), 1023);
         assert_eq!(
-            MinimumWageJp::rate_for_revision(2020, 1).unwrap_err(),
-            MinimumWageJpErr::DatasetNotFoundForYear { year: 2020 }
+            MinimumWageJp::rate_for_revision(2019, 1).unwrap_err(),
+            MinimumWageJpErr::DatasetNotFoundForYear { year: 2019 }
         );
     }
 
     #[test]
     fn test_rate_on_date() {
+        // 2020 年版の据え置き県（東京）は令和元年度の発効日 2019-10-01 から有効
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2019, 10, 1), 13).unwrap(),
+            1013
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2021, 9, 30), 13).unwrap(),
+            1013
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2021, 10, 1), 13).unwrap(),
+            1041
+        );
+        // 岩手の 2022 年版発効日は 2022-10-20（発効日前は 2021 年版へフォールバック）
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2022, 10, 19), 3).unwrap(),
+            821
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2022, 10, 20), 3).unwrap(),
+            854
+        );
+        // 岩手の 2024 年版発効日は 2024-10-27（発効日前は 2023 年版へフォールバック）
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2024, 10, 15), 3).unwrap(),
+            893
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2024, 10, 27), 3).unwrap(),
+            952
+        );
         // 全国一斉日に発効する県はその日から新額
         assert_eq!(
             MinimumWageJp::rate_on_date(nd(2024, 10, 1), 13).unwrap(),
@@ -480,14 +524,14 @@ mod tests {
     #[test]
     fn test_rate_on_date_before_first_dataset() {
         assert_eq!(
-            MinimumWageJp::rate_on_date(nd(2024, 9, 30), 13).unwrap_err(),
+            MinimumWageJp::rate_on_date(nd(2019, 9, 30), 13).unwrap_err(),
             MinimumWageJpErr::DatasetNotFoundForDate {
-                date: nd(2024, 9, 30),
+                date: nd(2019, 9, 30),
                 prev: None,
                 next: Some(MinimumWageJpSuggestion {
-                    year: 2024,
-                    effective_from: nd(2024, 10, 1),
-                    rate: 1163,
+                    year: 2020,
+                    effective_from: nd(2019, 10, 1),
+                    rate: 1013,
                 }),
             }
         );
@@ -496,22 +540,22 @@ mod tests {
     /// 最初の年版の発効日前（前年版なし）は未発効の額を返さずエラー
     #[test]
     fn test_rate_on_date_before_pref_effective_without_prev() {
-        // 岩手の 2024 年版発効日は 2024-10-27
+        // 秋田の 2020 年版発効日は 2020-10-01（2019 年版は未収録）
         assert_eq!(
-            MinimumWageJp::rate_on_date(nd(2024, 10, 15), 3).unwrap_err(),
+            MinimumWageJp::rate_on_date(nd(2020, 9, 30), 5).unwrap_err(),
             MinimumWageJpErr::DatasetNotFoundForDate {
-                date: nd(2024, 10, 15),
+                date: nd(2020, 9, 30),
                 prev: None,
                 next: Some(MinimumWageJpSuggestion {
-                    year: 2024,
-                    effective_from: nd(2024, 10, 27),
-                    rate: 952,
+                    year: 2020,
+                    effective_from: nd(2020, 10, 1),
+                    rate: 792,
                 }),
             }
         );
         assert_eq!(
-            MinimumWageJp::rate_on_date(nd(2024, 10, 27), 3).unwrap(),
-            952
+            MinimumWageJp::rate_on_date(nd(2020, 10, 1), 5).unwrap(),
+            792
         );
     }
 
@@ -585,8 +629,8 @@ mod tests {
             "invalid pref code: 48"
         );
         assert_eq!(
-            MinimumWageJpErr::DatasetNotFoundForYear { year: 2020 }.to_string(),
-            "no dataset found for year 2020"
+            MinimumWageJpErr::DatasetNotFoundForYear { year: 2019 }.to_string(),
+            "no dataset found for year 2019"
         );
     }
 }

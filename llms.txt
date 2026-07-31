@@ -2,7 +2,7 @@
 
 > Rust crate for Japan's regional minimum wage (日本の地域別最低賃金) by prefecture.
 > Returns the hourly minimum wage in effect on any date and checks whether an hourly
-> wage complies. Official MHLW data (2024 and 2025 revisions) is embedded; per-prefecture
+> wage complies. Official MHLW data (2020-2025 revisions) is embedded; per-prefecture
 > effective dates are handled with automatic fallback to the previous revision.
 > No network access, no API key.
 
@@ -38,12 +38,19 @@ assert_eq!(MinimumWageJp::rate_on_date(date, 1).unwrap(), 1075); // Hokkaido
 
 ## Data
 
+- 2020 revision (Reiwa 2): effective 2020-10-01 .. 2020-10-09; 7 prefectures
+  (Hokkaido, Tokyo, Shizuoka, Kyoto, Osaka, Hiroshima, Yamaguchi) kept their 2019
+  rates, recorded with their Reiwa 1 effective dates (2019-10-01 .. 2019-10-05)
+- 2021 revision (Reiwa 3): effective 2021-10-01 .. 2021-10-08
+- 2022 revision (Reiwa 4): effective 2022-10-01 .. 2022-10-20
+- 2023 revision (Reiwa 5): effective 2023-10-01 .. 2023-10-14
 - 2024 revision (Reiwa 6): effective 2024-10-01 .. 2024-11-01 depending on prefecture
 - 2025 revision (Reiwa 7): effective 2025-10-01 .. 2026-03-31 depending on prefecture
   (e.g. Tokyo 1,226 yen from 2025-10-03; Akita 1,031 yen from 2026-03-31)
 - Dates before the earliest embedded revision return `DatasetNotFoundForDate`
 - Source: Ministry of Health, Labour and Welfare (厚生労働省)
   https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/minimumichiran/
+  https://saiteichingin.mhlw.go.jp/table/page_list_past.html
 
 ## Links
 

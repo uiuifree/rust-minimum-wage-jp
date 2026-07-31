@@ -5,7 +5,7 @@
 [![CI](https://github.com/uiuifree/rust-minimum-wage-jp/actions/workflows/ci.yml/badge.svg)](https://github.com/uiuifree/rust-minimum-wage-jp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-日本の**地域別最低賃金**（47都道府県別の最低賃金一覧・2024年度／2025年度対応）を扱う Rust クレートです。
+日本の**地域別最低賃金**（47都道府県別の最低賃金一覧・2020〜2025年度対応）を扱う Rust クレートです。
 指定日に適用される最低賃金（時給）の取得と、時給が最低賃金を満たすかの判定（不足額の算出つき）ができます。
 データは厚生労働省の公式発表に基づいて埋め込み済みのため、外部通信・API キー・設定ファイルは不要です。
 
@@ -156,10 +156,18 @@ enum MinimumWageJpCompliance {
 
 | 年版 | 発効日（都道府県により異なる） |
 |:---:|:--------:|
+| 2020（令和2年度） | 2020-10-01 〜 2020-10-09 ※ |
+| 2021（令和3年度） | 2021-10-01 〜 2021-10-08 |
+| 2022（令和4年度） | 2022-10-01 〜 2022-10-20 |
+| 2023（令和5年度） | 2023-10-01 〜 2023-10-14 |
 | 2024（令和6年度） | 2024-10-01 〜 2024-11-01 |
 | 2025（令和7年度） | 2025-10-01 〜 2026-03-31 |
 
-出典: [厚生労働省「地域別最低賃金の全国一覧」](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/minimumichiran/)
+※ 2020年版はコロナ禍の影響で 7 都道府県（北海道・東京・静岡・京都・大阪・広島・山口）が
+据え置きとなったため、当該都道府県は令和元年度の発効日（2019-10-01 〜 2019-10-05）を収録しています。
+
+出典: [厚生労働省「地域別最低賃金の全国一覧」](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/minimumichiran/)、
+[厚生労働省「過去5年間の賃金推移」](https://saiteichingin.mhlw.go.jp/table/page_list_past.html)
 
 ### 仕様
 
