@@ -24,14 +24,17 @@
 //! # 発効日とフォールバック
 //!
 //! 最低賃金の発効日は都道府県ごとに異なります（例: 2025 年版は
-//! 2025-10-01 の栃木県から 2026-03-31 の秋田県まで分散）。
+//! 2025-10-01 の栃木県から 2026-03-31 の秋田県まで、2026 年版は
+//! 2026-10-01 の東京都などから 2026-12-02 の沖縄県まで分散）。
 //! 本クレートは県別の発効日を収録しており、指定日にまだ新年版が発効していない場合は
 //! 前年版の額を自動的に返します。データ収録範囲より前の日付は
 //! [`MinimumWageJpErr::DatasetNotFoundForDate`] エラーになります。
 //!
 //! # データ収録範囲
 //!
-//! 2015 年版（平成27年度）から 2025 年版（令和7年度）までを収録しています。
+//! 2015 年版（平成27年度）から 2026 年版（令和8年度）までを収録しています。
+//! 2026 年版の発効日は厚生労働省が公表した答申時点の予定日です
+//! （答申公示後の異議申出の状況等により変更となる可能性があります）。
 //! 2020 年版（令和2年度）は 7 都道府県（北海道・東京・静岡・京都・大阪・広島・山口）で
 //! 額が据え置かれました。据え置きの都道府県は便宜上 2020-10-01 を発効日として
 //! 収録していますが、前年版と同額のため返却値は全期間で連続します。
@@ -209,6 +212,7 @@ impl MinimumWageJp {
     ///
     /// assert_eq!(MinimumWageJp::rate_for_revision(2024, 13).unwrap(), 1163);
     /// assert_eq!(MinimumWageJp::rate_for_revision(2025, 13).unwrap(), 1226);
+    /// assert_eq!(MinimumWageJp::rate_for_revision(2026, 13).unwrap(), 1280);
     /// ```
     ///
     /// # Errors
@@ -447,6 +451,9 @@ mod tests {
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 1).unwrap(), 1075);
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 13).unwrap(), 1226);
         assert_eq!(MinimumWageJp::rate_for_revision(2025, 47).unwrap(), 1023);
+        assert_eq!(MinimumWageJp::rate_for_revision(2026, 1).unwrap(), 1131);
+        assert_eq!(MinimumWageJp::rate_for_revision(2026, 13).unwrap(), 1280);
+        assert_eq!(MinimumWageJp::rate_for_revision(2026, 47).unwrap(), 1086);
         assert_eq!(
             MinimumWageJp::rate_for_revision(2014, 1).unwrap_err(),
             MinimumWageJpErr::DatasetNotFoundForYear { year: 2014 }
@@ -531,10 +538,28 @@ mod tests {
             MinimumWageJp::rate_on_date(nd(2026, 3, 31), 5).unwrap(),
             1031
         );
+        // 東京の 2026 年版発効日は 2026-10-01
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2026, 9, 30), 13).unwrap(),
+            1226
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2026, 10, 1), 13).unwrap(),
+            1280
+        );
+        // 沖縄の 2026 年版発効日は 2026-12-02（最も遅い発効日）
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2026, 12, 1), 47).unwrap(),
+            1023
+        );
+        assert_eq!(
+            MinimumWageJp::rate_on_date(nd(2026, 12, 2), 47).unwrap(),
+            1086
+        );
         // 最新年版の発効日以降はその額のまま
         assert_eq!(
             MinimumWageJp::rate_on_date(nd(2030, 1, 1), 13).unwrap(),
-            1226
+            1280
         );
     }
 
@@ -614,6 +639,14 @@ mod tests {
                 MinimumWageJp::is_compliant_on_date(nd(2026, 4, 1), pref, 3000).unwrap(),
                 MinimumWageJpCompliance::Compliant
             );
+        }
+
+        // 2026 年版が全県発効済みの日付では、全県 1084 円（最低額 1085 円の 1 円下）は不足
+        for pref in 1..=47 {
+            assert!(matches!(
+                MinimumWageJp::is_compliant_on_date(nd(2027, 1, 1), pref, 1084).unwrap(),
+                MinimumWageJpCompliance::Short { .. }
+            ));
         }
     }
 
